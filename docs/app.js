@@ -1,15 +1,17 @@
-import {RTL2832U} from './vendor/rtlsdr/rtl2832u.js';
-
 const connect = document.getElementById('connect-receiver');
-const status = document.getElementById('receiver-status');
+const usbStatus = document.getElementById('receiver-status');
 let session;
 
 async function run(current) {
   const usb = current.usb = await navigator.usb.requestDevice({
     filters: [{vendorId: 0x0bda, productId: 0x2832}, {vendorId: 0x0bda, productId: 0x2838}]
   });
+  usbStatus.textContent = 'OPENING ' + (usb.productName || 'RTL-SDR');
   await usb.open();
+  if (!usb.configuration) await usb.selectConfiguration(1);
+  const {RTL2832U} = await import('./vendor/rtlsdr/rtl2832u.js');
   current.radio = await RTL2832U.open(usb);
+  usbStatus.textContent = 'TUNING 1090 MHz';
   await current.radio.setSampleRate(2400000);
   await current.radio.setCenterFrequency(1090000000);
   await current.radio.setGain(19.7);
@@ -40,25 +42,25 @@ async function run(current) {
       };
       worker.postMessage(block.data, [block.data]);
     });
-    if (!current.stopping) status.textContent = 'USB CONNECTED';
+    if (!current.stopping) usbStatus.textContent = 'USB CONNECTED';
   }
 }
 
 if (!navigator.usb) {
   connect.disabled = true;
-  status.textContent = 'OPEN IN GOOGLE CHROME';
+  usbStatus.textContent = 'OPEN IN GOOGLE CHROME';
 }
-connect.onclick = async () => {
+connect.addEventListener('click', async () => {
   if (session) {
     session.stopping = true;
     connect.disabled = true;
-    status.textContent = 'DISCONNECTING';
+    usbStatus.textContent = 'DISCONNECTING';
     session.usb?.close().catch(() => {});
     return;
   }
   const current = session = {stopping: false};
   connect.disabled = true;
-  status.textContent = 'SELECT RTL-SDR IN CHROME';
+  usbStatus.textContent = 'SELECT RTL-SDR IN CHROME';
   let detail = 'USB OFFLINE';
   try {
     await run(current);
@@ -77,11 +79,11 @@ connect.onclick = async () => {
       publishFeed('/spectrum.json', null);
     }
     session = null;
-    status.textContent = detail;
+    usbStatus.textContent = detail;
     connect.textContent = 'Connect receiver';
     connect.disabled = false;
   }
-};
+});
 
 const cache = new Map();
 const queue = new Set();
