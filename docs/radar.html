@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SDR AIRTRACK | LIVE RADAR</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<style>
+body{margin:0;background:#08131e;color:#dcecf5;font:14px monospace}
+#map{position:absolute;inset:0}
+#info{position:absolute;top:12px;right:12px;z-index:1000;background:#0b1828ed;padding:15px;border:1px solid #34516a;min-width:190px;max-width:45vw}
+h2{margin:0 0 10px;font-size:19px}
+#list{font-size:12px;line-height:1.8;white-space:pre}
+.plane-label{background:rgba(5,12,20,.85)!important;color:#ff3030!important;border:1px solid #ff3030!important;font:bold 11px monospace!important;padding:3px 6px!important;box-shadow:none!important}
+.plane-label:before{display:none!important}
+.aircraft-details{font:12px monospace;line-height:1.7;white-space:pre-line;min-width:200px}
+#usb-controls{margin-top:8px;font:12px/1.8 monospace}
+#usb-controls button{font:inherit;color:inherit;background:#0b1828;border:1px solid #34516a;cursor:pointer}
+#usb-controls button:disabled{opacity:.6;cursor:default}
+#usb-controls a{color:#b7daee}
+#usb-controls .settings{border:0;padding:0;text-decoration:underline;color:#b7daee}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="info">
+<h2>1090 MHz RADAR</h2>
+<div id="status">CONNECTING</div>
+<div id="list"></div>
+<div id="usb-controls">
+  <button type="button" id="connect-receiver">Connect receiver</button>
+  <div id="receiver-status" role="status">USB OFFLINE</div>
+  <a href="logs.html" target="_blank" rel="noopener">Logs</a> ·
+  <a href="waterfall.html" target="_blank" rel="noopener">Waterfall</a> ·
+  <button type="button" class="settings" id="receiver-settings" title="Configure map location and optional aircraft lookups">Settings</button>
+</div>
+</div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="feeds.js"></script>
+<script>
+// Reconstructed from the working conversation: Leaflet map, red heading-oriented
+// aircraft icons, permanent red labels, live decoded telemetry, optional enrichment.
+function configuredPosition(){
+  try{
+    const c=JSON.parse(localStorage.getItem('airtrack-position'));
+    if(Array.isArray(c)&&c.length===2&&c.every(Number.isFinite))return c;
+  }catch(e){}
+  return null;
+}
+const configured=configuredPosition();
+const map=L.map('map').setView(configured||[20,0],configured?10:2);
+let centered=Boolean(configured);
+document.getElementById('receiver-settings').onclick=()=>{
+  const location=prompt('Receiver latitude, longitude. Leave blank to follow the first aircraft.',configuredPosition()?.join(', ')||'');
+  if(location===null)return;
+  if(!location.trim()){
+    localStorage.removeItem('airtrack-position');
+    centered=false;
+  }else{
+    const pair=location.split(',').map(value=>value.trim() ? Number(value) : NaN);
+    if(pair.length!==2||!pair.every(Number.isFinite)||Math.abs(pair[0])>90||Math.abs(pair[1])>180){
+      alert('Enter a latitude from -90 to 90 and longitude from -180 to 180.');
+      return;
+    }
+    localStorage.setItem('airtrack-position',JSON.stringify(pair));
+    map.setView(pair,10);
+    centered=true;
+  }
+  const enabled=confirm('Enable optional aircraft and route lookups from ADSBdb?');
+  localStorage.setItem('airtrack-enrichment',enabled?'on':'off');
+};
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  attribution:'&copy; OpenStreetMap'
+}).addTo(map);
+const markers={};
+function planeIcon(a){
+  return L.divIcon({className:'aircraft-icon',
+    html:'<div style="color:#ff3030;font-size:28px;line-height:32px;text-shadow:0 0 5px #000;transform:rotate('+((a.track??0)-45)+'deg)">✈</div>',
+    iconSize:[32,32],iconAnchor:[16,16]});
+}
+async function update(){
+try{
+  const r=await receiverFeed('/aircraft.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw Error('WAITING FOR USB RECEIVER');
+  const d=await r.json();
+  let details={};
+  try{
+    const er=await receiverFeed('/enrichment.json?t='+Date.now(),{cache:'no-store'});
+    if(er.ok)details=await er.json();
+  }catch(e){}
+  const age=Math.max(0,Date.now()/1000-d.now);
+  const planes=(age<5?d.aircraft:[]).filter(a=>a.lat!=null&&a.lon!=null&&(a.seen_pos??999)<60);
+  document.getElementById('status').textContent=
+    `${planes.length} POSITIONED AIRCRAFT | DATA AGE ${age.toFixed(1)}s`;
+  document.getElementById('list').textContent=planes.slice(0,15).map(a=>
+    `${(a.flight||a.hex).trim()} | ${a.alt_baro??'?'} ft`).join('\n');
+  if(!centered&&planes.length){map.setView([planes[0].lat,planes[0].lon],10);centered=true;}
+  const active=new Set();
+  for(const a of planes){
+    active.add(a.hex);
+    const pos=[a.lat,a.lon];
+    if(!markers[a.hex]){
+      markers[a.hex]=L.marker(pos,{icon:planeIcon(a)}).addTo(map);
+    }else{
+      markers[a.hex].setLatLng(pos);
+      markers[a.hex].setIcon(planeIcon(a));
+    }
+    const name=(a.flight||a.hex||'UNKNOWN').trim();
+    if(!markers[a.hex].getTooltip()){
+      markers[a.hex].bindTooltip(name,{
+        permanent:true,direction:'right',offset:[8,0],className:'plane-label'
+      });
+    }else markers[a.hex].setTooltipContent(name);
+
+    const info=details[(a.hex||'').toLowerCase()]||{};
+    const popup=document.createElement('div');
+    popup.className='aircraft-details';
+    popup.textContent=
+      'AIRCRAFT DETAILS\n'+
+      'Flight: '+name+'\n'+
+      'ICAO: '+a.hex+'\n'+
+      'Altitude: '+(a.alt_baro??'?')+' ft\n'+
+      'Speed: '+(a.gs??'?')+' knots\n'+
+      'Heading / ground track: '+(a.track??'?')+'°\n'+
+      'Vertical rate: '+(a.baro_rate??'?')+' ft/min\n'+
+      'Squawk: '+(a.squawk??'?')+'\n'+
+      'Latitude: '+a.lat+'\n'+
+      'Longitude: '+a.lon+'\n'+
+      'Last seen: '+(a.seen??'?')+' sec\n\n'+
+      'AIRCRAFT INFORMATION\n'+
+      'Registration: '+(info.registration||'Unknown')+'\n'+
+      'Manufacturer: '+(info.manufacturer||'Unknown')+'\n'+
+      'Model: '+(info.model||'Unknown')+'\n'+
+      'Operator: '+(info.operator||'Unknown')+'\n\n'+
+      'FLIGHT ROUTE\n'+
+      'From: '+(info.origin||'Unknown')+'\n'+
+      'To: '+(info.destination||'Unknown');
+    markers[a.hex].bindPopup(popup);
+  }
+  for(const id of Object.keys(markers)){
+    if(!active.has(id)){map.removeLayer(markers[id]);delete markers[id]}
+  }
+}catch(e){
+ for(const marker of Object.values(markers))map.removeLayer(marker);
+ for(const id of Object.keys(markers))delete markers[id];
+ document.getElementById('list').textContent='';
+ document.getElementById('status').textContent=e.message;
+}
+}
+setInterval(update,1000);update();
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

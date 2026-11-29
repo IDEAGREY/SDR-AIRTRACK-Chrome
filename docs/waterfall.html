@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SDR AIRTRACK | WATERFALL</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070d16;color:#d9e7f5;font:13px Menlo,monospace}
+header{padding:18px 24px;background:#0d1a29;border-bottom:1px solid #23374d}
+h1{margin:0;font-size:22px}.sub{color:#7fa1b5;margin-top:6px}
+main{padding:16px}section{background:#0b1522;border:1px solid #243b50;margin-bottom:12px;padding:12px}
+canvas{width:100%;display:block}#spectrum{height:170px}
+#waterfall{height:calc(100vh - 340px);min-height:250px;image-rendering:auto}
+.axis{display:flex;justify-content:space-between;color:#8ea5b7;margin-top:8px}
+#status{color:#54dfb4}
+</style>
+</head>
+<body>
+<header><h1>SDR / 1090 MHz</h1>
+<div class="sub">RTL-SDR · 1090 MHz · 2.4 MS/s · <span id="status">CONNECTING</span></div>
+</header>
+<main>
+<section><div>LIVE RF SPECTRUM</div>
+<canvas id="spectrum" width="1024" height="170"></canvas>
+<div class="axis"><span>1088.8 MHz</span><span>1090.0 MHz</span><span>1091.2 MHz</span></div>
+</section>
+<section><div>LIVE IQ WATERFALL</div>
+<canvas id="waterfall" width="256" height="450"></canvas>
+<div class="axis"><span>1088.8 MHz</span><span>1090.0 MHz</span><span>1091.2 MHz</span></div>
+</section></main>
+<script src="feeds.js"></script>
+<script>
+const sc=document.getElementById('spectrum'),wc=document.getElementById('waterfall');
+const sx=sc.getContext('2d'),wx=wc.getContext('2d');
+let lastTime=0;
+function color(db){
+ const v=Math.max(0,Math.min(1,(db+70)/60));
+ if(v<.25)return [0,Math.round(v*4*65),Math.round(35+v*4*145)];
+ if(v<.5)return [0,Math.round(65+(v-.25)*4*150),Math.round(180-(v-.25)*4*80)];
+ if(v<.75)return [Math.round((v-.5)*4*255),220,Math.round(100-(v-.5)*4*100)];
+ return [255,Math.round(220-(v-.75)*4*160),Math.round((v-.75)*4*80)];
+}
+async function update(){
+try{
+ const r=await receiverFeed('/spectrum.json?t='+Date.now(),{cache:'no-store'});
+ if(!r.ok)throw Error('WAITING FOR USB RECEIVER');
+ const d=await r.json(),age=Date.now()/1000-d.time;
+ document.getElementById('status').textContent=age<3?'LIVE · '+age.toFixed(1)+'s':'STALE · '+age.toFixed(1)+'s';
+ if(d.time===lastTime)return;
+ lastTime=d.time;
+ sx.fillStyle='#07111d';sx.fillRect(0,0,1024,170);
+ sx.strokeStyle='#274053';sx.lineWidth=1;
+ for(let y=0;y<170;y+=34){sx.beginPath();sx.moveTo(0,y);sx.lineTo(1024,y);sx.stroke()}
+ sx.strokeStyle='#4af0c2';sx.lineWidth=1.5;sx.beginPath();
+ d.bins.forEach((v,i)=>{
+  const x=i*1024/(d.bins.length-1),y=170-Math.max(0,Math.min(1,(v+70)/60))*170;
+  if(i===0)sx.moveTo(x,y);else sx.lineTo(x,y);
+ });sx.stroke();
+ wx.drawImage(wc,0,1);
+ const image=wx.createImageData(256,1);
+ d.bins.forEach((v,i)=>{
+  const c=color(v),j=i*4;
+  image.data[j]=c[0];image.data[j+1]=c[1];image.data[j+2]=c[2];image.data[j+3]=255;
+ });
+ wx.putImageData(image,0,0);
+}catch(e){document.getElementById('status').textContent=e.message}
+}
+setInterval(update,200);update();
+</script>
+</body>
+</html>

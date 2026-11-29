@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SDR AIRTRACK | LIVE LOGS</title>
+<style>
+body{background:#070d13;color:#b4ead7;margin:0;font:12px Menlo,monospace}
+header{position:sticky;top:0;background:#101e2a;padding:16px;color:#65f1c0;font-size:17px}
+#status{padding:8px 16px;color:#91a7ba}
+#logs{padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+</style>
+</head>
+<body>
+<header>1090 MHz | AIRCRAFT LOGS</header>
+<div id="status">Connecting</div><div id="logs"></div>
+<script src="feeds.js"></script>
+<script>
+const previous={};const lines=[];
+async function update(){
+try{
+ const r=await receiverFeed('/aircraft.json?t='+Date.now(),{cache:'no-store'});
+ if(!r.ok)throw Error('WAITING FOR USB RECEIVER');
+ const d=await r.json();
+ const fresh=d.aircraft.filter(a=>a.seen+(Date.now()/1000-d.now)<30);
+ document.getElementById('status').textContent=
+  `${fresh.length} ACTIVE AIRCRAFT | ${new Date().toLocaleTimeString()}`;
+ for(const a of fresh){
+  const v=[a.lat,a.lon,a.alt_baro,a.gs,a.track,a.flight].join('|');
+  if(previous[a.hex]!==v){
+   previous[a.hex]=v;
+   lines.unshift(`${new Date().toLocaleTimeString()}  ${a.hex}  ${a.flight||''}\n`+
+    `ALT ${a.alt_baro??'?'} ft  SPEED ${a.gs??'?'} kt  HDG ${a.track??'?'}\n`+
+    `LAT ${a.lat??'?'}  LON ${a.lon??'?'}\n`);
+  }
+ }
+ if(lines.length>300)lines.length=300;
+ document.getElementById('logs').textContent=lines.join('\n');
+}catch(e){document.getElementById('status').textContent=e.message}
+}
+setInterval(update,1000);update();
+</script>
+</body>
+</html>

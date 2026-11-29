@@ -135,5 +135,12 @@ export function readMessage(bytes, aircraft, now) {
     }
     const verticalRate = bits(69, 9);
     if (verticalRate) plane.verticalRate = (verticalRate - 1) * 64 * (bits(68, 1) ? -1 : 1);
+  } else if (type === 28 && bits(37, 3) === 1) {
+    const digit = (low, middle, high) => bits(low, 1) + 2 * bits(middle, 1) + 4 * bits(high, 1);
+    const a = digit(44, 46, 48);
+    const b = digit(50, 52, 54);
+    const c = digit(43, 45, 47);
+    const d = digit(51, 53, 55);
+    plane.squawk = '' + a + b + c + d;
   }
 }
