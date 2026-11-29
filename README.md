@@ -8,7 +8,7 @@
 
 The website uses Chrome's WebUSB API. USB capture, ADS-B decoding, and the 256-bin RF waterfall run in the browser. The original map and aircraft popups use broadcast data. OpenStreetMap serves the map tiles and ADSBdb supplies optional aircraft registration, model, operator, and route information.
 
-**Settings** on the radar screen lets you enter the receiver's coordinates and toggle ADSBdb lookups. Leave the coordinates blank to center on the first aircraft with a decoded position. The browser stores these settings locally.
+The radar centers on the first aircraft with a decoded position if the browser has no saved receiver coordinates.
 
 The browser decoder handles CRC-valid ADS-B DF17 frames. An airborne position appears once complementary CPR frames arrive within ten seconds. The aircraft log records telemetry changes and retains the latest 300 entries.
 

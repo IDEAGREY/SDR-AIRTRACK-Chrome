@@ -19,7 +19,6 @@ h2{margin:0 0 10px;font-size:19px}
 #usb-controls button{font:inherit;color:inherit;background:#0b1828;border:1px solid #34516a;cursor:pointer}
 #usb-controls button:disabled{opacity:.6;cursor:default}
 #usb-controls a{color:#b7daee}
-#usb-controls .settings{border:0;padding:0;text-decoration:underline;color:#b7daee}
 </style>
 </head>
 <body>
@@ -32,8 +31,7 @@ h2{margin:0 0 10px;font-size:19px}
   <button type="button" id="connect-receiver">Connect receiver</button>
   <div id="receiver-status" role="status">USB OFFLINE</div>
   <a href="logs.html" target="_blank" rel="noopener">Logs</a> ·
-  <a href="waterfall.html" target="_blank" rel="noopener">Waterfall</a> ·
-  <button type="button" class="settings" id="receiver-settings" title="Configure map location and optional aircraft lookups">Settings</button>
+  <a href="waterfall.html" target="_blank" rel="noopener">Waterfall</a>
 </div>
 </div>
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -51,25 +49,6 @@ function configuredPosition(){
 const configured=configuredPosition();
 const map=L.map('map').setView(configured||[20,0],configured?10:2);
 let centered=Boolean(configured);
-document.getElementById('receiver-settings').onclick=()=>{
-  const location=prompt('Receiver latitude, longitude. Leave blank to follow the first aircraft.',configuredPosition()?.join(', ')||'');
-  if(location===null)return;
-  if(!location.trim()){
-    localStorage.removeItem('airtrack-position');
-    centered=false;
-  }else{
-    const pair=location.split(',').map(value=>value.trim() ? Number(value) : NaN);
-    if(pair.length!==2||!pair.every(Number.isFinite)||Math.abs(pair[0])>90||Math.abs(pair[1])>180){
-      alert('Enter a latitude from -90 to 90 and longitude from -180 to 180.');
-      return;
-    }
-    localStorage.setItem('airtrack-position',JSON.stringify(pair));
-    map.setView(pair,10);
-    centered=true;
-  }
-  const enabled=confirm('Enable optional aircraft and route lookups from ADSBdb?');
-  localStorage.setItem('airtrack-enrichment',enabled?'on':'off');
-};
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
   attribution:'&copy; OpenStreetMap'
 }).addTo(map);
