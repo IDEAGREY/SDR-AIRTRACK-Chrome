@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Live ADS-B aircraft tracking and 1090 MHz spectrum from your Mac's RTL-SDR receiver.">
+<title>SDR AIRTRACK</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="identity"><span class="radar-glyph" aria-hidden="true"></span><div><h1>SDR <strong>AIRTRACK</strong></h1><span class="sub">ADS-B RECEIVER</span></div></div>
+  <div class="controls"><span id="connection" role="status">Offline</span><button id="connect">Connect receiver</button></div>
+</header>
+<main>
+  <section class="metrics" aria-label="Receiver telemetry">
+    <div><span>FREQUENCY</span><strong>1090 <small>MHz</small></strong></div>
+    <div><span>ACTIVE AIRCRAFT</span><strong id="active">—</strong></div>
+    <div><span>WITH POSITION</span><strong id="positioned">—</strong></div>
+    <div><span>RF SAMPLE RATE</span><strong>2.4 <small>MS/s</small></strong></div>
+  </section>
+  <p id="message" role="status">Plug in your RTL-SDR, then select Connect receiver.</p>
+  <nav aria-label="Dashboard views">
+    <button type="button" data-view="radar" aria-pressed="true">Radar</button>
+    <button type="button" data-view="spectrum" aria-pressed="false">Spectrum &amp; waterfall</button>
+    <button type="button" data-view="log" aria-pressed="false">Aircraft log</button>
+  </nav>
+  <section id="radar" class="panel radar">
+    <div class="map-wrap"><div id="map" aria-label="Aircraft and receiver map"></div></div>
+    <aside><h2>Aircraft <span id="radar-state">OFFLINE</span></h2><div id="aircraft-list" class="empty">Waiting for receiver connection</div></aside>
+  </section>
+  <section id="spectrum" class="panel signals" hidden>
+    <h2>RF spectrum <span id="rf-state">OFFLINE</span></h2>
+    <canvas id="fft" width="1024" height="180" aria-label="Frequency spectrum"></canvas>
+    <div class="axis"><span>1088.8 MHz</span><span>1090.0 MHz</span><span>1091.2 MHz</span></div>
+    <h2>IQ waterfall <span>256 BINS</span></h2>
+    <canvas id="waterfall" width="256" height="380" aria-label="Scrolling RF waterfall"></canvas>
+    <div class="axis"><span>1088.8 MHz</span><span>1090.0 MHz</span><span>1091.2 MHz</span></div>
+  </section>
+  <section id="log" class="panel" hidden>
+    <h2>Aircraft log <span>THIS SESSION</span></h2>
+    <div class="table-wrap"><table><thead><tr><th>Time</th><th>ICAO</th><th>Flight</th><th>Altitude</th><th>Speed</th><th>Track</th><th>Position</th></tr></thead><tbody id="entries"><tr><td colspan="7">No aircraft updates yet</td></tr></tbody></table></div>
+  </section>
+</main>
+</body>
+</html>
