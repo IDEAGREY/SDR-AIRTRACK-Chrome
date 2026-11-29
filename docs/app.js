@@ -4,18 +4,24 @@ let session;
 
 async function run(current) {
   const usb = current.usb = await navigator.usb.requestDevice({
-    filters: [{vendorId: 0x0bda, productId: 0x2832}, {vendorId: 0x0bda, productId: 0x2838}]
+    filters: receiverUsbFilters
   });
   usbStatus.textContent = 'OPENING ' + (usb.productName || 'RTL-SDR');
   await usb.open();
   if (!usb.configuration) await usb.selectConfiguration(1);
-  const {RTL2832U} = await import('./vendor/rtlsdr/rtl2832u.js?v=fc0013');
-  current.radio = await RTL2832U.open(usb);
   usbStatus.textContent = 'TUNING 1090 MHz';
-  await current.radio.setSampleRate(2400000);
-  await current.radio.setCenterFrequency(1090000000);
-  await current.radio.setGain(19.7);
-  await current.radio.resetBuffer();
+  if (usb.vendorId === hackrfOneUsbId.vendorId && usb.productId === hackrfOneUsbId.productId) {
+    const {HackRfOne} = await import('./hackrf-one.js');
+    current.radio = new HackRfOne(usb);
+    await current.radio.start();
+  } else {
+    const {RTL2832U} = await import('./vendor/rtlsdr/rtl2832u.js?v=fc0013');
+    current.radio = await RTL2832U.open(usb);
+    await current.radio.setSampleRate(2400000);
+    await current.radio.setCenterFrequency(1090000000);
+    await current.radio.setGain(19.7);
+    await current.radio.resetBuffer();
+  }
 
   const worker = current.worker = new Worker('./radio-worker.js', {type: 'module'});
   connect.textContent = 'Disconnect';
@@ -55,12 +61,12 @@ connect.addEventListener('click', async () => {
     session.stopping = true;
     connect.disabled = true;
     usbStatus.textContent = 'DISCONNECTING';
-    session.usb?.close().catch(() => {});
+    session.stopPromise = (session.radio?.stop?.() ?? session.usb?.close()).catch(() => {});
     return;
   }
   const current = session = {stopping: false};
   connect.disabled = true;
-  usbStatus.textContent = 'SELECT RTL-SDR IN CHROME';
+  usbStatus.textContent = 'SELECT SDR IN CHROME';
   let detail = 'USB OFFLINE';
   try {
     await run(current);
@@ -70,6 +76,7 @@ connect.addEventListener('click', async () => {
     } else if (!current.stopping) detail = 'NO RECEIVER SELECTED';
   } finally {
     current.worker?.terminate();
+    await current.stopPromise;
     if (current.usb?.opened) {
       await current.radio?.close().catch(() => {});
       if (current.usb.opened) await current.usb.close().catch(() => {});

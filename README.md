@@ -2,9 +2,14 @@
 
 [Open SDR AIRTRACK on GitHub Pages](https://ideagrey.github.io/SDR-AIRTRACK-Chrome/).
 
-1. Plug in an RTL2832U RTL-SDR with a supported FC0013, R820T, or R828D tuner and a 1090 MHz antenna. Close any other application using the radio.
+1. Plug in a supported SDR with a 1090 MHz antenna. Close any other application using the radio.
 2. Open AIRTRACK in desktop Google Chrome. On the radar screen, select **Connect receiver** and choose your dongle in Chrome's USB dialog.
 3. Use **Logs** and **Waterfall** to open the original AIRTRACK views in separate tabs. Keep the radar tab open while receiving.
+
+## Receiver compatibility
+
+- **RTL2832U:** Fitipower FC0013, Rafael Micro R820T/R820T2/R860, and R828D tuners, including RTL-SDR Blog V3/V4. Chrome's chooser recognizes the USB IDs in Osmocom's librtlsdr device table. Some dongles listed by USB ID contain other tuner chips.
+- **HackRF One:** Experimental receive-only support over WebUSB. AIRTRACK uses 2.4 MS/s to match the decoder. Hardware reception on this model has yet to be verified.
 
 The website uses Chrome's WebUSB API. USB capture, ADS-B decoding, and the 256-bin RF waterfall run in the browser. The original map and aircraft popups use broadcast data. OpenStreetMap serves the map tiles and ADSBdb supplies optional aircraft registration, model, operator, and route information.
 
