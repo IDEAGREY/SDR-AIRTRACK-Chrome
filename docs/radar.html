@@ -8,8 +8,11 @@
 <style>
 body{margin:0;background:#08131e;color:#dcecf5;font:14px monospace}
 #map{position:absolute;inset:0}
-#info{position:absolute;top:12px;right:12px;z-index:1000;background:#0b1828ed;padding:15px;border:1px solid #34516a;min-width:190px;max-width:45vw}
+#info{position:absolute;top:12px;right:12px;z-index:1000;background:#0b1828ed;padding:15px;border:1px solid #34516a;min-width:190px;max-width:45vw;max-height:calc(100dvh - 56px);overflow:auto}
 h2{margin:0 0 10px;font-size:19px}
+#scope{width:240px;max-width:100%;margin:10px 0;color:#80bca0}
+#radar-scope{display:block;width:100%;height:auto;background:#040e0b;border:1px solid #23523c;box-sizing:border-box}
+#scope figcaption{display:flex;justify-content:space-between;gap:6px;margin-top:5px;font-size:10px}
 #list{font-size:12px;line-height:1.8;white-space:pre}
 .plane-label{background:rgba(5,12,20,.85)!important;color:#ff3030!important;border:1px solid #ff3030!important;font:bold 11px monospace!important;padding:0!important;box-shadow:none!important}
 .plane-label:before{display:none!important}
@@ -26,6 +29,10 @@ h2{margin:0 0 10px;font-size:19px}
 <div id="info">
 <h2>1090 MHz RADAR</h2>
 <div id="status">CONNECTING</div>
+<figure id="scope">
+  <canvas id="radar-scope" width="480" height="480" role="img" aria-label="North-up radar scope of aircraft with live positions"></canvas>
+  <figcaption><span id="scope-center"></span><span id="scope-range"></span></figcaption>
+</figure>
 <div id="list"></div>
 <div id="usb-controls">
   <button type="button" id="connect-receiver">Connect receiver</button>
@@ -36,6 +43,7 @@ h2{margin:0 0 10px;font-size:19px}
 </div>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="feeds.js"></script>
+<script src="radar-scope.js"></script>
 <script>
 // Reconstructed from the working conversation: Leaflet map, red heading-oriented
 // aircraft icons, permanent red labels, live decoded telemetry, optional enrichment.
@@ -53,6 +61,13 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
   attribution:'&copy; OpenStreetMap'
 }).addTo(map);
 const markers={};
+const scopeOrigin=configured?L.latLng(configured):null;
+let scopePlanes=[];
+function refreshScope(){
+  drawRadarScope(scopeOrigin??map.getCenter(),scopePlanes,Boolean(scopeOrigin));
+}
+map.on('moveend',refreshScope);
+refreshScope();
 function planeIcon(a){
   return L.divIcon({className:'aircraft-icon',
     html:'<div style="color:#ff3030;font-size:28px;line-height:32px;text-shadow:0 0 5px #000;transform:rotate('+((a.track??0)-45)+'deg)">✈</div>',
@@ -75,6 +90,8 @@ try{
   document.getElementById('list').textContent=planes.slice(0,15).map(a=>
     `${(a.flight||a.hex).trim()} | ${a.alt_baro??'?'} ft`).join('\n');
   if(!centered&&planes.length){map.setView([planes[0].lat,planes[0].lon],10);centered=true;}
+  scopePlanes=planes;
+  refreshScope();
   const active=new Set();
   for(const a of planes){
     active.add(a.hex);
@@ -131,6 +148,8 @@ try{
     if(!active.has(id)){map.removeLayer(markers[id]);delete markers[id]}
   }
 }catch(e){
+ scopePlanes=[];
+ refreshScope();
  for(const marker of Object.values(markers))map.removeLayer(marker);
  for(const id of Object.keys(markers))delete markers[id];
  document.getElementById('list').textContent='';
