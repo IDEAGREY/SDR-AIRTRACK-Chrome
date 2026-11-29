@@ -4,13 +4,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SDR AIRTRACK | WATERFALL</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#070d16;color:#d9e7f5;font:13px Menlo,monospace}
-header{padding:18px 24px;background:#0d1a29;border-bottom:1px solid #23374d}
-h1{margin:0;font-size:22px}.sub{color:#7fa1b5;margin-top:6px}
-main{padding:16px}section{background:#0b1522;border:1px solid #243b50;margin-bottom:12px;padding:12px}
+body{margin:0;background:#101010;color:#e7e7e7;font:13px Menlo,monospace}
+header{padding:18px 24px;background:#171717;border-bottom:1px solid #343434}
+h1{margin:0;font-size:22px}.sub{color:#aaa;margin-top:6px}
+main{padding:16px}section{background:#151515;border:1px solid #343434;margin-bottom:12px;padding:12px}
 canvas{width:100%;display:block}#spectrum{height:170px}
 #waterfall{height:calc(100vh - 340px);min-height:250px;image-rendering:auto}
-.axis{display:flex;justify-content:space-between;color:#8ea5b7;margin-top:8px}
+.axis{display:flex;justify-content:space-between;color:#aaa;margin-top:8px}
 #status{color:#54dfb4}
 </style>
 </head>
@@ -47,8 +47,8 @@ try{
  document.getElementById('status').textContent=age<3?'LIVE · '+age.toFixed(1)+'s':'STALE · '+age.toFixed(1)+'s';
  if(d.time===lastTime)return;
  lastTime=d.time;
- sx.fillStyle='#07111d';sx.fillRect(0,0,1024,170);
- sx.strokeStyle='#274053';sx.lineWidth=1;
+ sx.fillStyle='#0b0b0b';sx.fillRect(0,0,1024,170);
+ sx.strokeStyle='#343434';sx.lineWidth=1;
  for(let y=0;y<170;y+=34){sx.beginPath();sx.moveTo(0,y);sx.lineTo(1024,y);sx.stroke()}
  sx.strokeStyle='#4af0c2';sx.lineWidth=1.5;sx.beginPath();
  d.bins.forEach((v,i)=>{

@@ -6,22 +6,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
-body{margin:0;background:#08131e;color:#dcecf5;font:14px monospace}
+body{margin:0;background:#101010;color:#e7e7e7;font:14px monospace}
 #map{position:absolute;inset:0}
-#info{position:absolute;top:12px;right:12px;z-index:1000;background:#0b1828ed;padding:15px;border:1px solid #34516a;min-width:190px;max-width:45vw;max-height:calc(100dvh - 56px);overflow:auto}
+#info{position:absolute;top:12px;right:12px;z-index:1000;background:#101010;padding:15px;border:1px solid #343434;min-width:190px;max-width:45vw;max-height:calc(100dvh - 56px);overflow:auto}
 h2{margin:0 0 10px;font-size:19px}
 #scope{width:240px;max-width:100%;margin:10px 0;color:#80bca0}
-#radar-scope{display:block;width:100%;height:auto;background:#040e0b;border:1px solid #23523c;box-sizing:border-box}
+#radar-scope{display:block;width:100%;height:auto;background:#090909;border:1px solid #23523c;box-sizing:border-box}
 #scope figcaption{display:flex;justify-content:space-between;gap:6px;margin-top:5px;font-size:10px}
 #list{font-size:12px;line-height:1.8;white-space:pre}
-.plane-label{background:rgba(5,12,20,.85)!important;color:#ff3030!important;border:1px solid #ff3030!important;font:bold 11px monospace!important;padding:0!important;box-shadow:none!important}
+.plane-label{background:rgba(12,12,12,.9)!important;color:#ff3030!important;border:1px solid #ff3030!important;font:bold 11px monospace!important;padding:0!important;box-shadow:none!important}
 .plane-label:before{display:none!important}
 .plane-label button{display:block;padding:3px 6px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 .aircraft-details{font:12px monospace;line-height:1.7;white-space:pre-line;min-width:200px}
 #usb-controls{margin-top:8px;font:12px/1.8 monospace}
-#usb-controls button{font:inherit;color:inherit;background:#0b1828;border:1px solid #34516a;cursor:pointer}
+#usb-controls button{font:inherit;color:inherit;background:#181818;border:1px solid #343434;cursor:pointer}
 #usb-controls button:disabled{opacity:.6;cursor:default}
-#usb-controls a{color:#b7daee}
+#usb-controls a{color:#d0d0d0}
 </style>
 </head>
 <body>
@@ -43,7 +43,7 @@ h2{margin:0 0 10px;font-size:19px}
 </div>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="feeds.js"></script>
-<script src="radar-scope.js"></script>
+<script src="radar-scope.js?v=aircraft"></script>
 <script>
 // Reconstructed from the working conversation: Leaflet map, red heading-oriented
 // aircraft icons, permanent red labels, live decoded telemetry, optional enrichment.

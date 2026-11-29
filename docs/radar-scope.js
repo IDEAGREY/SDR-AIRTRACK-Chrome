@@ -4,6 +4,10 @@ const scopeContext = scopeCanvas.getContext('2d');
 const scopeRange = document.getElementById('scope-range');
 const scopeCenter = document.getElementById('scope-center');
 const toRadians = Math.PI / 180;
+// North-facing silhouette. Rotate it to the broadcast ground track when available.
+const scopeAircraft = new Path2D(
+  'M0 -15 Q3 -15 3 -10 L3 -4 L13 2 L13 5 L3 2 L3 9 L7 12 L7 14 L0 12 L-7 14 L-7 12 L-3 9 L-3 2 L-13 5 L-13 2 L-3 -4 L-3 -10 Q-3 -15 0 -15 Z'
+);
 
 function aircraftBearing(origin, plane) {
   const from = origin.lat * toRadians;
@@ -29,8 +33,8 @@ function drawRadarScope(origin, planes, receiverCentered) {
   const radius = center - 40;
   ctx.clearRect(0, 0, scopeCanvas.width, scopeCanvas.height);
   const background = ctx.createRadialGradient(center, center, 0, center, center, radius);
-  background.addColorStop(0, '#0a261b');
-  background.addColorStop(1, '#040e0b');
+  background.addColorStop(0, '#141414');
+  background.addColorStop(1, '#090909');
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, scopeCanvas.width, scopeCanvas.height);
 
@@ -62,25 +66,18 @@ function drawRadarScope(origin, planes, receiverCentered) {
   ctx.fillText('S', 0, edge);
   ctx.fillText('W', -edge, 0);
 
-  ctx.strokeStyle = '#65f5a0';
   ctx.fillStyle = '#91ffb5';
-  ctx.lineWidth = 2;
   ctx.shadowColor = '#43e583';
-  ctx.shadowBlur = 9;
+  ctx.shadowBlur = 6;
   for (const contact of contacts) {
     const offset = radius * contact.distance / range;
     const x = Math.sin(contact.bearing) * offset;
     const y = -Math.cos(contact.bearing) * offset;
-    ctx.beginPath();
-    ctx.arc(x, y, 5, 0, Math.PI * 2);
-    ctx.fill();
-    if (Number.isFinite(contact.track)) {
-      const heading = contact.track * toRadians;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + 15 * Math.sin(heading), y - 15 * Math.cos(heading));
-      ctx.stroke();
-    }
+    ctx.save();
+    ctx.translate(x, y);
+    if (Number.isFinite(contact.track)) ctx.rotate(contact.track * toRadians);
+    ctx.fill(scopeAircraft);
+    ctx.restore();
   }
   ctx.restore();
 }
