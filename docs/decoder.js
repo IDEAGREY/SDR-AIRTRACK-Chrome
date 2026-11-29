@@ -1,11 +1,23 @@
 // Mode S extended squitter at 2.4 MS/s. The input is interleaved unsigned IQ.
-const blocks = Array.from({length: 5}, (_, phase) => Array.from({length: 240}, (_, chip) => {
-  const start = (phase + chip * 6) / 5;
-  const end = start + 1.2;
-  const first = Math.floor(start);
-  return Array.from({length: Math.ceil(end) - first}, (_, i) =>
-    [first + i, Math.min(end, first + i + 1) - Math.max(start, first + i)]);
-}));
+const blocks = Array.from({length: 5}, (_, phase) => {
+  const offsets = new Uint16Array(240);
+  const leading = new Float32Array(240);
+  const middle = new Float32Array(240);
+  for (let chip = 0; chip < 240; chip++) {
+    const fifths = phase + chip * 6;
+    offsets[chip] = Math.floor(fifths / 5);
+    leading[chip] = (5 - fifths % 5) / 5;
+    middle[chip] = 1.2 - leading[chip];
+    // At these five phases a chip spans at most two samples.
+  }
+  return {offsets, leading, middle};
+});
+
+function chip(magnitudes, start, {offsets, leading, middle}, index) {
+  const offset = start + offsets[index];
+  return magnitudes[offset] * leading[index] + magnitudes[offset + 1] * middle[index];
+}
+
 const frameSamples = 289;
 const charset = '#ABCDEFGHIJKLMNOPQRSTUVWXYZ#####_###############0123456789######';
 const mod = (value, divisor) => ((value % divisor) + divisor) % divisor;
@@ -40,15 +52,21 @@ export class Demodulator {
       const first = Math.max(magnitudes[start], magnitudes[start + 1]);
       if (first < 4 || first < magnitudes[start + 5] * 1.35) continue;
       for (const phase of blocks) {
-        const chip = index => phase[index].reduce((sum, [offset, weight]) =>
-          sum + magnitudes[start + offset] * weight, 0);
-        const high = Math.min(chip(0), chip(2), chip(7), chip(9));
-        const low = (chip(4) + chip(5) + chip(11) + chip(13)) / 4;
-        if (high < 5 || high < low * 1.35) continue;
+        const quiet = chip(magnitudes, start, phase, 5);
+        const threshold = Math.max(5, quiet * 1.15);
+        const a = chip(magnitudes, start, phase, 0);
+        const b = chip(magnitudes, start, phase, 2);
+        const c = chip(magnitudes, start, phase, 7);
+        const d = chip(magnitudes, start, phase, 9);
+        const high = Math.min(a, b, c, d);
+        if (high < threshold) continue;
+        const low = (chip(magnitudes, start, phase, 4) + quiet +
+          chip(magnitudes, start, phase, 11) + chip(magnitudes, start, phase, 13)) / 4;
+        if (high < low * 1.35) continue;
         const bytes = new Uint8Array(14);
         for (let bit = 0; bit < 112; bit++) {
           const index = 16 + bit * 2;
-          bytes[bit >> 3] |= Number(chip(index) > chip(index + 1)) << (7 - bit % 8);
+          bytes[bit >> 3] |= Number(chip(magnitudes, start, phase, index) > chip(magnitudes, start, phase, index + 1)) << (7 - bit % 8);
           if (bit === 4 && bytes[0] >> 3 !== 17) break;
         }
         if (bytes[0] >> 3 === 17 && checksum(bytes) === 0) {
