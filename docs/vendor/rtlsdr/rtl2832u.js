@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 import { RadioError, RadioErrorType } from "../errors.js";
+import { FC0013 } from "./fc0013.js";
 import { R820T } from "./r820t.js";
 import { R828D } from "./r828d.js";
 import { RtlCom } from "./rtlcom.js";
@@ -157,6 +158,8 @@ export class RTL2832U {
         let tuner = await R820T.maybeInit(com);
         if (tuner === null)
             tuner = await R828D.maybeInit(com);
+        if (tuner === null)
+            tuner = await FC0013.maybeInit(com);
         if (tuner === null) {
             await com.releaseInterface();
             throw new RadioError("Sorry, your USB dongle has an unsupported tuner chip.", RadioErrorType.UnsupportedDevice);

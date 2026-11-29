@@ -9,7 +9,7 @@ async function run(current) {
   usbStatus.textContent = 'OPENING ' + (usb.productName || 'RTL-SDR');
   await usb.open();
   if (!usb.configuration) await usb.selectConfiguration(1);
-  const {RTL2832U} = await import('./vendor/rtlsdr/rtl2832u.js');
+  const {RTL2832U} = await import('./vendor/rtlsdr/rtl2832u.js?v=fc0013');
   current.radio = await RTL2832U.open(usb);
   usbStatus.textContent = 'TUNING 1090 MHz';
   await current.radio.setSampleRate(2400000);
