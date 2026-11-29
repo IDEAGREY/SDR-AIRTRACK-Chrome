@@ -15,7 +15,7 @@ async function run(current) {
     current.radio = new HackRfOne(usb);
     await current.radio.start();
   } else {
-    const {RTL2832U} = await import('./vendor/rtlsdr/rtl2832u.js?v=fc0013');
+    const {RTL2832U} = await import('./vendor/rtlsdr/rtl2832u.js?v=rtl-tuners');
     current.radio = await RTL2832U.open(usb);
     await current.radio.setSampleRate(2400000);
     await current.radio.setCenterFrequency(1090000000);

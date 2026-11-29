@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 import { RadioError, RadioErrorType } from "../errors.js";
+import { E4000 } from "./e4000.js";
 import { FC0013 } from "./fc0013.js";
 import { R820T } from "./r820t.js";
 import { R828D } from "./r828d.js";
@@ -160,11 +161,32 @@ export class RTL2832U {
             tuner = await R828D.maybeInit(com);
         if (tuner === null)
             tuner = await FC0013.maybeInit(com);
+        if (tuner === null)
+            tuner = await E4000.maybeInit(com);
         if (tuner === null) {
+            const model = await RTL2832U._identifyOutOfBandTuner(com);
             await com.releaseInterface();
-            throw new RadioError("Sorry, your USB dongle has an unsupported tuner chip.", RadioErrorType.UnsupportedDevice);
+            const detail = model
+                ? model + " detected. Its receive bands do not cover 1090 MHz ADS-B."
+                : "RTL2832U detected, but its tuner chip was not recognized.";
+            throw new RadioError(detail, RadioErrorType.UnsupportedDevice);
         }
         return tuner;
+    }
+    static async _identifyOutOfBandTuner(com) {
+        await com.openI2C();
+        try {
+            const fitipower = await com.getI2CReg(0xc6, 0).catch(() => null);
+            if (fitipower === 0xa1) return "Fitipower FC0012";
+            // librtlsdr resets GPIO 4 before reading the FC2580 ID.
+            await com.setGpioOutput(4);
+            await com.setGpioBit(4, true);
+            await com.setGpioBit(4, false);
+            const fci = await com.getI2CReg(0xac, 1).catch(() => null);
+            return (fci & 0x7f) === 0x56 ? "FCI FC2580" : null;
+        } finally {
+            await com.closeI2C();
+        }
     }
     /**
      * Set the sample rate.
